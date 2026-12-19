@@ -11,7 +11,7 @@ Anyone can read the card. Without your passphrase the text is noise.
 - **Everything runs on your device.** The page is static HTML and JavaScript. Its Content Security Policy sets `connect-src 'none'`, so the browser itself refuses any network request the page might try to make.
 - **No tracking, no storage.** No analytics, cookies, `localStorage`, fonts or third-party scripts. The two QR libraries are vendored in [`vendor/`](vendor/) and served from the same origin.
 - **The camera stays local.** Frames are decoded in the page (with the browser's own `BarcodeDetector` where available, otherwise [jsQR](https://github.com/cozmo/jsQR)) and never leave it. The camera turns off as soon as a code is found, the dialog is closed or the tab goes to the background.
-- **Short-lived.** Unlocked codes are wiped after 3 minutes, or after a minute in the background.
+- **Short-lived.** Unlocked codes, and secrets typed into **Codes**, are wiped after 3 minutes, or after a minute in the background.
 - **Offline.** Download the repository (Code → Download ZIP), unzip it and open `index.html`. It works without a connection. Scanning with the camera needs `https` or `localhost`; scanning from an image file works anywhere.
 
 ## How to use
@@ -35,6 +35,10 @@ Anyone can read the card. Without your passphrase the text is noise.
 3. Enter the passphrase. Tap a code to copy it. The QR button next to an account shows a standard `otpauth://` QR for moving that account into an authenticator app.
 
 To change the accounts, unlock, open **Show decrypted text → Edit**, then encrypt again and rewrite the card.
+
+### Just see codes, without a card
+
+Open **Codes** and paste a secret key (`JBSW Y3DP …`), a `Name: KEY` line or an `otpauth://` link, or scan a setup QR. Live codes appear as you type, one per line for several accounts. Nothing is encrypted or saved, and the secrets are wiped after 3 minutes. **Put on a card…** moves them to **Create**.
 
 ## Format
 

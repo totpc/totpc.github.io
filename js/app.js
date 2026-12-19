@@ -23,46 +23,22 @@
   const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
   // ---- tabs ----
+  const TABS = ['D', 'E', 'Q'];
   function tab(which) {
-    const d = which === 'D';
-    for (const [id, on] of [['tD', d], ['tE', !d]]) { $(id).setAttribute('aria-selected', on); $(id).tabIndex = on ? 0 : -1; }
-    $('pD').hidden = !d; $('pE').hidden = d;
+    for (const k of TABS) { const on = k === which; $('t' + k).setAttribute('aria-selected', on); $('t' + k).tabIndex = on ? 0 : -1; $('p' + k).hidden = !on; }
   }
-  $('tD').addEventListener('click', () => tab('D'));
-  $('tE').addEventListener('click', () => tab('E'));
+  for (const k of TABS) $('t' + k).addEventListener('click', () => tab(k));
   document.querySelector('.seg').addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const next = $('tD').getAttribute('aria-selected') === 'true' ? 'E' : 'D'; tab(next); $('t' + next).focus();
+    const i = TABS.findIndex(k => $('t' + k).getAttribute('aria-selected') === 'true');
+    const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]; tab(next); $('t' + next).focus();
   });
+  const mmss = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-  // ---- unlock ----
-  function lock(msg) {
-    clearInterval(timer); state = null;
-    $('codes').replaceChildren(); $('txt').textContent = ''; $('otherTxt').textContent = '';
-    $('txtBox').open = false; $('out').hidden = true; $('dPw').value = '';
-    closeExport();
-    say($('dMsg'), msg || '', '');
-  }
-  async function tick() {
-    if (!state) return;
-    const now = Date.now(), left = state.lockAt - now;
-    if (left <= 0) return lock('Locked automatically after 3 minutes.');
-    const s = Math.ceil(left / 1000);
-    $('lockIn').textContent = 'Locks in ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    for (const a of (state && state.accts) || []) {
-      const c = Math.floor(now / 1000 / a.period);
-      if (a.last !== c) { a.last = c; const v = group(await T.code(a, now)); if (!state) return; a.el.btn.textContent = v; a.el.btn.setAttribute('aria-label', a.name + ' code ' + v + ', tap to copy'); }
-      const rem = a.period - (now / 1000) % a.period;
-      a.el.fg.style.strokeDashoffset = (C * (1 - rem / a.period)).toFixed(2);
-      a.el.ring.classList.toggle('low', rem < 6);
-      a.el.sec.textContent = Math.ceil(rem);
-    }
-  }
+  // ---- live code list, shared by Unlock and Codes ----
   const QR_ICON = 'M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h2v2h-2zm2-3h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z';
-  function show(text) {
-    const p = T.parse(text);
-    state = { ...p, text, lockAt: Date.now() + LOCK_MS };
-    $('codes').replaceChildren(...p.accts.map(a => {
+  function renderList(ul, accts) {
+    ul.replaceChildren(...accts.map(a => {
       const li = document.createElement('li'), nm = document.createElement('div'), acts = document.createElement('div');
       const btn = document.createElement('button'), ring = document.createElement('div'), sec = document.createElement('span');
       const sv = svgEl('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' });
@@ -77,6 +53,38 @@
       acts.className = 'acts'; acts.append(ring, q); li.append(nm, acts, btn);
       a.el = { btn, sec, fg, ring }; return li;
     }));
+  }
+  // Refresh codes and rings. alive() says whether this list is still shown (it may be wiped while a code is computed).
+  async function updateList(accts, now, alive) {
+    for (const a of accts) {
+      const c = Math.floor(now / 1000 / a.period);
+      if (a.last !== c) { a.last = c; const v = group(await T.code(a, now)); if (!alive()) return; a.el.btn.textContent = v; a.el.btn.setAttribute('aria-label', a.name + ' code ' + v + ', tap to copy'); }
+      const rem = a.period - (now / 1000) % a.period;
+      a.el.fg.style.strokeDashoffset = (C * (1 - rem / a.period)).toFixed(2);
+      a.el.ring.classList.toggle('low', rem < 6);
+      a.el.sec.textContent = Math.ceil(rem);
+    }
+  }
+
+  // ---- unlock ----
+  function lock(msg) {
+    clearInterval(timer); state = null;
+    $('codes').replaceChildren(); $('txt').textContent = ''; $('otherTxt').textContent = '';
+    $('txtBox').open = false; $('out').hidden = true; $('dPw').value = '';
+    closeExport();
+    say($('dMsg'), msg || '', '');
+  }
+  async function tick() {
+    if (!state) return;
+    const now = Date.now(), left = state.lockAt - now;
+    if (left <= 0) return lock('Locked automatically after 3 minutes.');
+    $('lockIn').textContent = 'Locks in ' + mmss(left);
+    const st = state; await updateList(st.accts, now, () => state === st);
+  }
+  function show(text) {
+    const p = T.parse(text);
+    state = { ...p, text, lockAt: Date.now() + LOCK_MS };
+    renderList($('codes'), p.accts);
     $('other').hidden = !p.other.length; $('otherTxt').textContent = p.other.join('\n');
     $('txt').textContent = text; $('out').hidden = false;
     say($('dMsg'), p.accts.length ? '' : 'No TOTP accounts recognised. The text is below.', '');
@@ -97,6 +105,39 @@
   $('edit').addEventListener('click', () => {
     if (!state) return;
     $('eIn').value = state.text; lock(''); tab('E'); live(); $('eIn').focus();
+  });
+
+  // ---- codes from a bare secret (no card, no passphrase) ----
+  let quick = null, qTimer = 0, qDebounce = 0;
+  function qClear(msg) {
+    clearInterval(qTimer); clearTimeout(qDebounce); quick = null;
+    $('qCodes').replaceChildren(); $('qOut').hidden = true; $('qIn').value = ''; closeExport();
+    say($('qMsg'), msg || '', '');
+  }
+  async function qTick() {
+    if (!quick) return;
+    const now = Date.now(), left = quick.clearAt - now;
+    if (left <= 0) return qClear('Cleared automatically after 3 minutes.');
+    $('qLockIn').textContent = 'Clears in ' + mmss(left);
+    const st = quick; await updateList(st.accts, now, () => quick === st);
+  }
+  function qRender() {
+    const text = $('qIn').value;
+    clearInterval(qTimer); quick = null; closeExport();
+    if (!text.trim()) { $('qCodes').replaceChildren(); $('qOut').hidden = true; say($('qMsg'), ''); return; }
+    const p = T.parse(text);
+    quick = { accts: p.accts, clearAt: Date.now() + LOCK_MS };
+    renderList($('qCodes'), p.accts); $('qOut').hidden = !p.accts.length;
+    say($('qMsg'), p.other.length ? plural(p.other.length, 'line is', 'lines are') + ' not a valid secret (letters A–Z and digits 2–7, at least 16).' : '', p.other.length ? 'err' : '');
+    if (p.accts.length) { qTimer = setInterval(qTick, 1000); qTick(); }
+  }
+  $('qIn').addEventListener('input', () => { clearTimeout(qDebounce); qDebounce = setTimeout(qRender, 250); });
+  $('qClear').addEventListener('click', () => qClear('Cleared.'));
+  $('qSave').addEventListener('click', () => {
+    const text = $('qIn').value.trim(); if (!text) return;
+    const cur = $('eIn').value.replace(/\s+$/, '');
+    $('eIn').value = (cur ? cur + '\n' : '') + text; qClear(''); tab('E'); clearResult(); live(); $('ePw').focus();
+    say($('eMsg'), 'Secrets moved here. Choose a passphrase and encrypt.', 'ok');
   });
 
   // account → authenticator app
@@ -165,19 +206,26 @@
       return true;
     }
     const r = T.scannedToLines(text);
+    if (r && r.lines.length && target === 'quick') {
+      const cur = $('qIn').value.replace(/\s+$/, '');
+      $('qIn').value = (cur ? cur + '\n' : '') + r.lines.join('\n'); tab('Q'); qRender();
+      if (r.skipped) say($('qMsg'), r.skipped + ' skipped: not TOTP.', 'err');
+      return true;
+    }
     if (r && r.lines.length) {
       const cur = $('eIn').value.replace(/\s+$/, '');
       $('eIn').value = (cur ? cur + '\n' : '') + r.lines.join('\n'); tab('E'); clearResult(); live();
       say($('eMsg'), 'Added ' + plural(r.lines.length, 'account', 'accounts') + ' from the QR' + (r.skipped ? ' (' + r.skipped + ' skipped: not TOTP)' : '') + '.', 'ok');
       return true;
     }
-    if (r && r.skipped) { say(target === 'unlock' ? $('dMsg') : $('eMsg'), 'That QR only holds counter-based (HOTP) or unsupported accounts.', 'err'); return false; }
-    say(target === 'unlock' ? $('dMsg') : $('eMsg'),
+    if (r && r.skipped) { say(msgFor(), 'That QR only holds counter-based (HOTP) or unsupported accounts.', 'err'); return false; }
+    say(msgFor(),
       target === 'unlock' ? "That QR isn't a TOTP Card backup (it should start with T1.)." : "That QR doesn't hold a TOTP secret (otpauth://).", 'err');
     return false;
   }
+  const msgFor = () => $({ unlock: 'dMsg', create: 'eMsg', quick: 'qMsg' }[target]);
   async function openScanner() {
-    say($('dMsg'), ''); say($('eMsg'), '');
+    say(msgFor(), '');
     if (!QR.canCamera()) return pickFile();
     $('scan').showModal(); say($('scanMsg'), 'Starting camera…', '');
     try {
@@ -195,7 +243,7 @@
   $('scanFile').addEventListener('click', () => { $('scan').close(); pickFile(); });
   $('file').addEventListener('change', async () => {
     const f = $('file').files[0]; if (!f) return;
-    const m = target === 'unlock' ? $('dMsg') : $('eMsg');
+    const m = msgFor();
     say(m, 'Reading QR…', '');
     try {
       const text = await QR.fromFile(f);
@@ -209,7 +257,10 @@
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); cam.stop(); if ($('scan').open) $('scan').close(); }
-    else if (state && Date.now() - hiddenAt > 60000) lock('Locked while the page was in the background.');
+    else if (Date.now() - hiddenAt > 60000) {
+      if (state) lock('Locked while the page was in the background.');
+      if (quick) qClear('Cleared while the page was in the background.');
+    }
   });
 
   if (!T.S) { $('nocrypto').hidden = false; $('dGo').disabled = $('eGo').disabled = true; }

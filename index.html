@@ -28,6 +28,7 @@
 <nav class="seg" role="tablist" aria-label="Mode">
   <button role="tab" id="tD" aria-selected="true" aria-controls="pD">Unlock</button>
   <button role="tab" id="tE" aria-selected="false" aria-controls="pE" tabindex="-1">Create</button>
+  <button role="tab" id="tQ" aria-selected="false" aria-controls="pQ" tabindex="-1">Codes</button>
 </nav>
 
 <!-- UNLOCK -->
@@ -50,7 +51,7 @@
 
   <div id="out" hidden>
     <div class="outhead"><span id="lockIn" class="pill"></span><button id="lock" class="ghost sm">Lock now</button></div>
-    <ul id="codes"></ul>
+    <ul id="codes" class="codes"></ul>
     <div id="other" class="other" hidden><p>Other lines on the card</p><pre id="otherTxt"></pre></div>
     <details id="txtBox">
       <summary>Show decrypted text</summary>
@@ -99,6 +100,24 @@
         <div class="row tight"><button id="dlQr" class="ghost sm">Save QR image</button><button id="printQr" class="ghost sm">Print backup</button></div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- CODES (secret only, no card) -->
+<section id="pQ" class="panel" role="tabpanel" aria-labelledby="tQ" hidden>
+  <div class="field">
+    <label for="qIn">TOTP secret</label>
+    <textarea id="qIn" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="JBSW Y3DP EHPK 3PXP&#10;Bank: abcd efgh ijkl mnop"></textarea>
+    <div class="row tight">
+      <button type="button" class="ghost sm" data-scan="quick">Scan setup QR</button>
+      <button type="button" class="ghost sm" data-file="quick">QR from image…</button>
+    </div>
+    <p class="hint">Paste just the secret key, <b>Name: KEY</b>, or an otpauth:// link. One per line for several. The codes appear as you type. No card, no passphrase, nothing is saved.</p>
+  </div>
+  <p id="qMsg" class="msg" role="status" aria-live="polite"></p>
+  <div id="qOut" hidden>
+    <div class="outhead"><span id="qLockIn" class="pill"></span><div class="row tight"><button id="qSave" class="ghost sm">Put on a card…</button><button id="qClear" class="ghost sm">Clear</button></div></div>
+    <ul id="qCodes" class="codes"></ul>
   </div>
 </section>
 
