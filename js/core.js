@@ -63,7 +63,9 @@ const TOTPCARD = (() => {
     const name = iss ? (acct && acct !== iss ? iss + ' (' + acct + ')' : iss) : (acct || 'Account');
     return { name, iss, acct, secret, alg, digits, period };
   }
-  function parse(text) {
+  // def: settings for plain "Name: KEY" lines ({alg, digits, period}); otpauth:// links carry their own.
+  const DEF = { alg: 'SHA-1', digits: 6, period: 30 };
+  function parse(text, def = DEF) {
     const accts = [], other = [];
     for (const raw of text.split(/\r?\n/)) {
       const l = raw.trim(); if (!l) continue;
@@ -74,7 +76,7 @@ const TOTPCARD = (() => {
         const sec = clean(i > 0 ? l.slice(i + 1) : l);
         if (sec.length >= 16 && B32.test(sec)) {
           const name = (i > 0 ? l.slice(0, i).trim() : '') || 'Account ' + (accts.length + 1);
-          a = { name, iss: name, acct: '', secret: sec, alg: 'SHA-1', digits: 6, period: 30 };
+          a = { name, iss: name, acct: '', secret: sec, alg: def.alg, digits: def.digits, period: def.period, plain: true, line: l };
         }
       }
       a ? accts.push(a) : other.push(l);

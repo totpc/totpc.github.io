@@ -41,6 +41,12 @@
       <button type="button" class="ghost sm" data-file="quick">QR from image…</button>
     </div>
     <p class="hint">Paste just the secret key, <b>Name: KEY</b>, or an otpauth:// link. One per line for several. The codes appear as you type. No card, no passphrase, nothing is saved.</p>
+    <div class="opts">
+      <label>Algorithm<select id="qAlg"><option value="SHA-1" selected>SHA-1</option><option value="SHA-256">SHA-256</option><option value="SHA-512">SHA-512</option></select></label>
+      <label>Period<select id="qPer"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">120 s</option></select></label>
+      <label>Digits<select id="qDig"><option value="6" selected>6</option><option value="7">7</option><option value="8">8</option></select></label>
+    </div>
+    <p class="hint">Most sites use SHA-1, 30 s, 6 digits. These apply to plain keys; otpauth:// links bring their own.</p>
   </div>
   <p id="qMsg" class="msg" role="status" aria-live="polite"></p>
   <div id="qOut" hidden>

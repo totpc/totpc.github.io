@@ -65,6 +65,17 @@
     const p = T.parse('Bank: abcd efgh ijkl mnop\nJBSWY3DPEHPK3PXP');
     return eq(p.accts.map(a => a.name + '=' + a.secret).join(','), 'Bank=ABCDEFGHIJKLMNOP,Account 2=JBSWY3DPEHPK3PXP');
   });
+  await test('parse: settings apply to plain keys (RFC 6238 SHA-512 vector)', async () => {
+    const key = T.b32enc(enc.encode(keys['SHA-512']));
+    const p = T.parse('K: ' + key + '\notpauth://totp/X?secret=JBSWY3DPEHPK3PXP', { alg: 'SHA-512', digits: 8, period: 30 });
+    const [k, x] = p.accts;
+    return eq([await T.code(k, 59000), k.plain, x.alg, x.digits, x.period, !!x.plain].join('|'), '90693936|true|SHA-1|6|30|false');
+  });
+  await test('parse: 60 s period changes the counter', async () => {
+    const a = T.parse('JBSWY3DPEHPK3PXP', { alg: 'SHA-1', digits: 6, period: 60 }).accts[0];
+    const b = T.parse('JBSWY3DPEHPK3PXP').accts[0];
+    return eq(await T.code(a, 120000), await T.code(b, 60000));
+  });
   await test('parse: rejects HOTP and bad otpauth', () => eq(T.parse('otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP&counter=1\notpauth://totp/x?secret=!!').accts.length, 0));
   await test('compact shortens only default-parameter links', () => eq(T.compact(OLD_TEXT + '\notpauth://totp/Acme:a%40b.c?secret=JBSWY3DPEHPK3PXP&issuer=Acme'),
     'Google: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP\notpauth://totp/GitHub:me?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=GitHub&digits=8\nbackup: 1234-5678 țară\nAcme (a@b.c): JBSWY3DPEHPK3PXP'));

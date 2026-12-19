@@ -18,7 +18,7 @@ Anyone can read the card. Without your passphrase the text is noise.
 
 ### Just see codes, without a card
 
-Open **Codes** and paste a secret key (`JBSW Y3DP …`), a `Name: KEY` line or an `otpauth://` link, or scan a setup QR. Live codes appear as you type, one per line for several accounts. Nothing is encrypted or saved, and the secrets are wiped after 3 minutes. **Put on a card…** moves them to **Create**.
+Open **Codes** and paste a secret key (`JBSW Y3DP …`), a `Name: KEY` line or an `otpauth://` link, or scan a setup QR. Live codes appear as you type, one per line for several accounts. Pick **Algorithm** (SHA-1/256/512), **Period** (15–120 s) and **Digits** (6–8) if a site uses something other than the usual SHA-1, 30 s, 6 digits; `otpauth://` links bring their own settings. Nothing is encrypted or saved, and the secrets are wiped after 3 minutes. **Put on a card…** moves them to **Create**, writing keys with non-default settings as `otpauth://` links so the settings are kept.
 
 ### Create a card
 

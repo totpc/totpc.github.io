@@ -125,16 +125,24 @@
     const text = $('qIn').value;
     clearInterval(qTimer); quick = null; closeExport();
     if (!text.trim()) { $('qCodes').replaceChildren(); $('qOut').hidden = true; say($('qMsg'), ''); return; }
-    const p = T.parse(text);
+    const p = T.parse(text, qDef());
     quick = { accts: p.accts, clearAt: Date.now() + LOCK_MS };
     renderList($('qCodes'), p.accts); $('qOut').hidden = !p.accts.length;
     say($('qMsg'), p.other.length ? plural(p.other.length, 'line is', 'lines are') + ' not a valid secret (letters A–Z and digits 2–7, at least 16).' : '', p.other.length ? 'err' : '');
     if (p.accts.length) { qTimer = setInterval(qTick, 1000); qTick(); }
   }
+  const qDef = () => ({ alg: $('qAlg').value, digits: +$('qDig').value, period: +$('qPer').value });
   $('qIn').addEventListener('input', () => { clearTimeout(qDebounce); qDebounce = setTimeout(qRender, 250); });
+  for (const id of ['qAlg', 'qPer', 'qDig']) $(id).addEventListener('change', qRender);
   $('qClear').addEventListener('click', () => qClear('Cleared.'));
   $('qSave').addEventListener('click', () => {
-    const text = $('qIn').value.trim(); if (!text) return;
+    let text = $('qIn').value.trim(); if (!text) return;
+    // Non-default settings must travel with the key: write those keys as otpauth:// links.
+    const d = qDef();
+    if (d.alg !== 'SHA-1' || d.digits !== 6 || d.period !== 30) {
+      const conv = new Map(T.parse(text, d).accts.filter(a => a.plain).map(a => [a.line, T.toUri(a)]));
+      text = text.split(/\r?\n/).map(l => conv.get(l.trim()) || l).join('\n');
+    }
     const cur = $('eIn').value.replace(/\s+$/, '');
     $('eIn').value = (cur ? cur + '\n' : '') + text; qClear(''); tab('E'); clearResult(); live(); $('ePw').focus();
     say($('eMsg'), 'Secrets moved here. Choose a passphrase and encrypt.', 'ok');
