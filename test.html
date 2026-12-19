@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>TOTP Card · tests</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/test.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Self-tests</h1>
+  <p class="hint">Runs in this browser only. Checks RFC 6238 vectors, encryption compatibility, parsing, Google Authenticator import and QR round trips.</p>
+  <p id="summary">Running… (key derivation takes a few seconds)</p>
+  <ul id="results"></ul>
+  <p><a href="./">← Back to TOTP Card</a></p>
+</div>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="js/core.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/test.js"></script>
+</body>
+</html>

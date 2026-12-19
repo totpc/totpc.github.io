@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Keep your two-factor secrets encrypted on an NFC card or a printed QR code. Runs entirely in your browser.">
+<meta name="color-scheme" content="light dark">
+<title>TOTP Card</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <svg class="mark" viewBox="0 0 48 32" aria-hidden="true"><rect x="1" y="1" width="46" height="30" rx="5"/><rect class="chip" x="7" y="9" width="11" height="9" rx="2"/><path d="M7 24h20M31 24h10"/></svg>
+  <div>
+    <h1>TOTP Card</h1>
+    <p>Your two-factor secrets, sealed on an NFC card or a printed QR. Anyone can read the card. Without your passphrase it's noise.</p>
+  </div>
+</header>
+
+<p id="nocrypto" class="banner" hidden>This browser can't do encryption here. Open the page in a recent Chrome, Safari or Firefox, over https.</p>
+
+<nav class="seg" role="tablist" aria-label="Mode">
+  <button role="tab" id="tD" aria-selected="true" aria-controls="pD">Unlock</button>
+  <button role="tab" id="tE" aria-selected="false" aria-controls="pE" tabindex="-1">Create</button>
+</nav>
+
+<!-- UNLOCK -->
+<section id="pD" class="panel" role="tabpanel" aria-labelledby="tD">
+  <div class="field">
+    <label for="dIn">Card text</label>
+    <textarea id="dIn" rows="3" placeholder="T1.…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row tight">
+      <button type="button" class="ghost sm" data-scan="unlock">Scan QR</button>
+      <button type="button" class="ghost sm" data-file="unlock">QR from image…</button>
+    </div>
+    <p class="hint">Read the card with an NFC app (e.g. NFC Tools) and paste the Text record, or scan your printed QR backup.</p>
+  </div>
+  <div class="field">
+    <label for="dPw">Passphrase</label>
+    <input id="dPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <div class="row"><button id="dGo" class="primary">Unlock</button></div>
+  <p id="dMsg" class="msg" role="status" aria-live="polite"></p>
+
+  <div id="out" hidden>
+    <div class="outhead"><span id="lockIn" class="pill"></span><button id="lock" class="ghost sm">Lock now</button></div>
+    <ul id="codes"></ul>
+    <div id="other" class="other" hidden><p>Other lines on the card</p><pre id="otherTxt"></pre></div>
+    <details id="txtBox">
+      <summary>Show decrypted text</summary>
+      <pre id="txt"></pre>
+      <div class="row"><button id="copyTxt" class="ghost sm">Copy text</button><button id="edit" class="ghost sm">Edit (add or remove accounts)</button></div>
+    </details>
+  </div>
+</section>
+
+<!-- CREATE -->
+<section id="pE" class="panel" role="tabpanel" aria-labelledby="tE" hidden>
+  <div class="field">
+    <label for="eIn">Secrets, one per line</label>
+    <textarea id="eIn" rows="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Google: abcd efgh ijkl mnop qrst uvwx yz23 4567&#10;otpauth://totp/GitHub:me?secret=…&amp;issuer=GitHub"></textarea>
+    <div class="row tight">
+      <button type="button" class="ghost sm" data-scan="create">Scan setup QR</button>
+      <button type="button" class="ghost sm" data-file="create">QR from image…</button>
+      <button type="button" class="ghost sm" id="compact">Shorten otpauth links</button>
+    </div>
+    <p class="hint">Write <b>Name: KEY</b> (the key shown under “Can't scan? Enter the code manually”), paste an otpauth:// link, or scan the setup QR. Google Authenticator export QRs work too. Other lines, like backup codes, are kept as text.</p>
+    <p class="hint" id="eInfo"></p>
+    <ul class="fit" id="fitLive"></ul>
+  </div>
+  <div class="field">
+    <label for="ePw">Passphrase</label>
+    <input id="ePw" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+    <p class="hint">At least 16 characters. Best: 5–6 random words. The card can be copied by anyone, so the passphrase is the only lock.</p>
+  </div>
+  <div class="field">
+    <label for="ePw2">Repeat passphrase</label>
+    <input id="ePw2" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+  </div>
+  <div class="row"><button id="eGo" class="primary">Encrypt</button></div>
+  <p id="eMsg" class="msg" role="status" aria-live="polite"></p>
+
+  <div id="eOut" class="result" hidden>
+    <label for="ct">Write this text to the card</label>
+    <textarea id="ct" rows="5" readonly spellcheck="false"></textarea>
+    <ul class="fit" id="fitOut"></ul>
+    <div class="row"><button id="copyCt" class="primary sm">Copy</button></div>
+    <p class="hint">NFC Tools → Write → Add a record → Text → paste → Write → hold the card to the phone. Write the same text to a second card as a spare.</p>
+    <div class="qrbox">
+      <div id="ctQr" class="qr"></div>
+      <div>
+        <p class="hint">Or keep it on paper: this QR holds the same encrypted text. Scan it later with “Scan QR”.</p>
+        <div class="row tight"><button id="dlQr" class="ghost sm">Save QR image</button><button id="printQr" class="ghost sm">Print backup</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<details class="how">
+  <summary>How it works</summary>
+  <p>Everything runs in your browser. The page makes no network requests (its Content Security Policy forbids them), keeps no cookies or storage, and has no analytics. The camera picture is decoded on this device and never leaves it. Codes are wiped from the page after 3 minutes.</p>
+  <p>Format: <code>T1.</code> + base64url(salt 16 B ‖ IV 12 B ‖ ciphertext ‖ tag 16 B). The key is PBKDF2-HMAC-SHA256, 600,000 iterations, over the passphrase (Unicode NFC, outer spaces trimmed, UTF-8). Encryption is AES-256-GCM with associated data <code>T1</code>. Anyone can redo the decryption from this description, so you don't depend on this page.</p>
+  <p>Source, tests and an offline copy: <a href="https://github.com/totpb/totpb.github.io" rel="noreferrer">github.com/totpb/totpb.github.io</a>.</p>
+</details>
+
+</div>
+
+<!-- scanner -->
+<dialog id="scan" aria-labelledby="scanT">
+  <h2 id="scanT">Scan a QR code</h2>
+  <div class="viewer"><video id="video" muted playsinline></video><div class="frame" aria-hidden="true"></div></div>
+  <p id="scanMsg" class="msg" role="status" aria-live="polite">Starting camera…</p>
+  <div class="row"><button id="scanFile" class="ghost sm">Use an image instead</button><button id="scanClose" class="sm">Cancel</button></div>
+</dialog>
+
+<!-- account export QR -->
+<dialog id="exp" aria-labelledby="expT">
+  <h2 id="expT">Add to an authenticator app</h2>
+  <p class="hint">Scan this with Google Authenticator, Aegis, 1Password or similar. It shows the secret in the clear: close it when done.</p>
+  <div id="expQr" class="qr big"></div>
+  <p id="expName" class="nm center"></p>
+  <div class="row center"><button id="expClose" class="primary sm">Done</button></div>
+</dialog>
+
+<input id="file" type="file" accept="image/*" hidden>
+
+<!-- printed backup sheet (visible only when printing) -->
+<div id="sheet" aria-hidden="true">
+  <h2>TOTP Card backup</h2>
+  <p>Encrypted two-factor secrets. Open with the TOTP Card page → Unlock → Scan QR, and your passphrase.</p>
+  <div id="sheetQr" class="qr"></div>
+  <pre id="sheetTxt"></pre>
+  <p id="sheetDate"></p>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="js/core.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

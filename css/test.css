@@ -1,0 +1,5 @@
+#summary{font-weight:700;font-size:20px;margin:18px 0}
+#summary.ok,#results .ok{color:var(--accent)}
+#summary.bad,#results .bad{color:var(--warn)}
+#results{list-style:none;padding:0;margin:0;font:14px/1.6 var(--mono)}
+#results li{overflow-wrap:anywhere;white-space:pre-wrap}
