@@ -2,7 +2,7 @@
 
 Keep your two-factor (TOTP) secrets encrypted on an NFC card or a printed QR code, and read live codes from them when you need to.
 
-**→ https://totpb.github.io**
+**→ https://totpc.github.io**
 
 Anyone can read the card. Without your passphrase the text is noise.
 
@@ -68,7 +68,7 @@ def unseal(card: str, passphrase: str) -> str:
 
 ## Tests
 
-Open [`test.html`](https://totpb.github.io/test.html) (or the local file). It runs in your browser and checks:
+Open [`test.html`](https://totpc.github.io/test.html) (or the local file). It runs in your browser and checks:
 
 - RFC 6238 test vectors for SHA-1, SHA-256 and SHA-512
 - that cards written by the earlier version of the page still open

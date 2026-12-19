@@ -125,7 +125,7 @@
   <summary>How it works</summary>
   <p>Everything runs in your browser. The page makes no network requests (its Content Security Policy forbids them), keeps no cookies or storage, and has no analytics. The camera picture is decoded on this device and never leaves it. Codes are wiped from the page after 3 minutes.</p>
   <p>Format: <code>T1.</code> + base64url(salt 16 B ‖ IV 12 B ‖ ciphertext ‖ tag 16 B). The key is PBKDF2-HMAC-SHA256, 600,000 iterations, over the passphrase (Unicode NFC, outer spaces trimmed, UTF-8). Encryption is AES-256-GCM with associated data <code>T1</code>. Anyone can redo the decryption from this description, so you don't depend on this page.</p>
-  <p>Source, tests and an offline copy: <a href="https://github.com/totpb/totpb.github.io" rel="noreferrer">github.com/totpb/totpb.github.io</a>.</p>
+  <p>Source, tests and an offline copy: <a href="https://github.com/totpc/totpc.github.io" rel="noreferrer">github.com/totpc/totpc.github.io</a>.</p>
 </details>
 
 </div>
