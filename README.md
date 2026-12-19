@@ -16,6 +16,10 @@ Anyone can read the card. Without your passphrase the text is noise.
 
 ## How to use
 
+### Just see codes, without a card
+
+Open **Codes** and paste a secret key (`JBSW Y3DP …`), a `Name: KEY` line or an `otpauth://` link, or scan a setup QR. Live codes appear as you type, one per line for several accounts. Nothing is encrypted or saved, and the secrets are wiped after 3 minutes. **Put on a card…** moves them to **Create**.
+
 ### Create a card
 
 1. Open **Create**.
@@ -35,10 +39,6 @@ Anyone can read the card. Without your passphrase the text is noise.
 3. Enter the passphrase. Tap a code to copy it. The QR button next to an account shows a standard `otpauth://` QR for moving that account into an authenticator app.
 
 To change the accounts, unlock, open **Show decrypted text → Edit**, then encrypt again and rewrite the card.
-
-### Just see codes, without a card
-
-Open **Codes** and paste a secret key (`JBSW Y3DP …`), a `Name: KEY` line or an `otpauth://` link, or scan a setup QR. Live codes appear as you type, one per line for several accounts. Nothing is encrypted or saved, and the secrets are wiped after 3 minutes. **Put on a card…** moves them to **Create**.
 
 ## Format
 

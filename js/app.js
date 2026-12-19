@@ -23,7 +23,7 @@
   const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
   // ---- tabs ----
-  const TABS = ['D', 'E', 'Q'];
+  const TABS = ['Q', 'D', 'E'];
   function tab(which) {
     for (const k of TABS) { const on = k === which; $('t' + k).setAttribute('aria-selected', on); $('t' + k).tabIndex = on ? 0 : -1; $('p' + k).hidden = !on; }
   }
