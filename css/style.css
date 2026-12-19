@@ -1,18 +1,12 @@
-/* TOTP Card. Calm, paper-and-ink; one green signal colour. System fonts only: the page loads nothing from outside. */
+/* TOTP Card. Black theme; one green signal colour. System fonts only: the page loads nothing from outside. */
 :root{
-  color-scheme:light;
-  --bg:#f3f0e8;--surface:#fffdf8;--sunk:#ebe6da;--ink:#17201b;--mute:#5b675f;--line:#d8d1c1;
-  --accent:#0f6b4f;--accent-ink:#ffffff;--accent-soft:#d9ece3;--warn:#b42318;--ring:#0f6b4f;
-  --r:14px;--shadow:0 1px 0 rgba(23,32,27,.04),0 8px 24px -12px rgba(23,32,27,.18);
+  color-scheme:dark;
+  --bg:#000;--surface:#0b0b0b;--sunk:#161616;--ink:#ededed;--mute:#9a9a9a;--line:#262626;
+  --accent:#5fd3a5;--accent-ink:#00140c;--accent-soft:#0f2a20;--warn:#ff6b5e;--ring:#5fd3a5;
+  --r:14px;--shadow:0 0 0 1px rgba(255,255,255,.02),0 12px 32px -16px rgba(0,0,0,.9);
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root{
-  color-scheme:dark;
-  --bg:#0d1210;--surface:#141b18;--sunk:#0a0e0c;--ink:#e7eee9;--mute:#93a39a;--line:#26322c;
-  --accent:#5fd3a5;--accent-ink:#06130d;--accent-soft:#163128;--warn:#ff7a6b;--ring:#5fd3a5;
-  --shadow:0 1px 0 rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.7);
-}}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
@@ -104,7 +98,7 @@ summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:
 
 /* dialogs */
 dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 24px));box-shadow:var(--shadow)}
-dialog::backdrop{background:rgba(5,10,8,.55)}
+dialog::backdrop{background:rgba(0,0,0,.75)}
 dialog h2{font-size:20px}
 .viewer{position:relative;margin-top:14px;aspect-ratio:1;background:#000;border-radius:10px;overflow:hidden}
 .viewer video{width:100%;height:100%;object-fit:cover;display:block}
