@@ -43,24 +43,50 @@ const QR = (() => {
   }
   const work = document.createElement('canvas');
   const wctx = work.getContext('2d', { willReadFrequently: true });
-  function fromSource(src, w, h, max = 1280, attempt = 'attemptBoth') {
-    const k = Math.min(1, max / Math.max(w, h)); work.width = Math.round(w * k); work.height = Math.round(h * k);
-    wctx.drawImage(src, 0, 0, work.width, work.height);
+  // One jsQR pass. crop < 1 takes a centred square (the viewfinder area); max caps the longest side;
+  // pre is a slight blur that tames sensor noise, which jsQR's binariser is sensitive to at full resolution.
+  function pass(src, w, h, { crop = 1, max = 1280, pre = 0, attempt = 'dontInvert' } = {}) {
+    let sx = 0, sy = 0, sw = w, sh = h;
+    if (crop < 1) { sw = sh = Math.round(Math.min(w, h) * crop); sx = Math.round((w - sw) / 2); sy = Math.round((h - sh) / 2); }
+    const k = Math.min(1, max / Math.max(sw, sh));
+    work.width = Math.max(1, Math.round(sw * k)); work.height = Math.max(1, Math.round(sh * k));
+    wctx.filter = pre ? 'blur(' + pre + 'px)' : 'none';
+    wctx.drawImage(src, sx, sy, sw, sh, 0, 0, work.width, work.height);
+    wctx.filter = 'none';
     const img = wctx.getImageData(0, 0, work.width, work.height);
-    const r = jsQR(img.data, img.width, img.height, { inversionAttempts: attempt });
+    // jsQR throws on some noisy frames (a bug in its finder-pattern locator); treat that as "not found".
+    let r = null; try { r = jsQR(img.data, img.width, img.height, { inversionAttempts: attempt }); } catch { r = null; }
     return r ? r.data : null;
   }
-  async function decode(src, w, h, opts = {}) {
-    const d = await native();
-    if (d) { try { const r = await d.detect(src); if (r.length) return r[0].rawValue; } catch { /* fall back */ } }
-    return fromSource(src, w, h, opts.max, opts.attempt);
+  // Camera frames rotate through these, so a hard code gets several kinds of attempt within a second.
+  const FRAME_PASSES = [
+    { crop: 0.9, max: 1200, pre: 0.5 },
+    { crop: 1, max: 960 },
+    { crop: 0.9, max: 1200, pre: 0.9 },
+    { crop: 1, max: 1600, pre: 0.6 },
+  ];
+  // An image file gets all of them at once (time matters less than success).
+  const FILE_PASSES = [
+    { crop: 1, max: 1600, pre: 0.5 }, { crop: 1, max: 960 }, { crop: 1, max: 1200, pre: 0.8 },
+    { crop: 0.9, max: 1400, pre: 0.6 }, { crop: 1, max: 2400, pre: 1 }, { crop: 1, max: 1600 }, { crop: 1, max: 640 },
+  ];
+  async function nativeDetect(src) {
+    const d = await native(); if (!d) return null;
+    try { const r = await d.detect(src); return r.length ? r[0].rawValue : null; } catch { return null; }
   }
   async function fromFile(file) {
     const bmp = await createImageBitmap(file);
     try {
-      return (await decode(bmp, bmp.width, bmp.height, { max: 1600 })) ||
-        fromSource(bmp, bmp.width, bmp.height, 800) || fromSource(bmp, bmp.width, bmp.height, 2400);
+      const n = await nativeDetect(bmp); if (n) return n;
+      for (const p of FILE_PASSES) { const t = pass(bmp, bmp.width, bmp.height, { ...p, attempt: 'attemptBoth' }); if (t) return t; }
+      return null;
     } finally { bmp.close && bmp.close(); }
+  }
+  // Decode one camera frame; n is the frame number, used to pick the pass.
+  async function frame(src, w, h, n) {
+    if (n % 2 === 0) { const t = await nativeDetect(src); if (t) return t; }
+    // Every fifth frame looks for light-on-dark codes (e.g. a phone screen in dark mode).
+    return pass(src, w, h, { ...FRAME_PASSES[n % FRAME_PASSES.length], attempt: n % 5 === 4 ? 'onlyInvert' : 'dontInvert' });
   }
 
   // Camera: start(video, onText) resolves once the stream plays; stop() releases it.
@@ -68,18 +94,22 @@ const QR = (() => {
     let stream = null, live = false, t = 0, n = 0;
     async function loop(video, onText) {
       if (!live) return;
-      if (video.readyState >= 2 && video.videoWidth) {
-        // Every third frame also tries light-on-dark codes (e.g. a phone screen in dark mode).
-        const text = await decode(video, video.videoWidth, video.videoHeight, { max: 960, attempt: ++n % 3 ? 'dontInvert' : 'onlyInvert' });
-        if (live && text) { stop(); onText(text); return; }
-      }
-      if (live) t = setTimeout(() => loop(video, onText), 120);
+      let text = null;
+      try { if (video.readyState >= 2 && video.videoWidth) text = await frame(video, video.videoWidth, video.videoHeight, n++); }
+      catch { text = null; } // a bad frame must never stop the scanner
+      if (live && text) { stop(); onText(text); return; }
+      if (live) t = setTimeout(() => loop(video, onText), 60);
     }
     async function start(video, onText) {
       stop();
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+      const want = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } };
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: want, audio: false }); }
+      catch (e) { if (e && e.name === 'OverconstrainedError') stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); else throw e; }
       live = true; video.srcObject = stream; video.setAttribute('playsinline', ''); video.muted = true;
       await video.play();
+      // Ask for continuous autofocus where the browser supports it; ignored elsewhere.
+      try { const tr = stream.getVideoTracks()[0], c = tr.getCapabilities && tr.getCapabilities();
+        if (c && c.focusMode && c.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch { /* optional */ }
       loop(video, onText);
     }
     function stop() {
@@ -88,7 +118,10 @@ const QR = (() => {
     }
     return { start, stop, get live() { return live; } };
   }
+  // Card backups: error correction M while the code stays moderate; past that, L keeps the modules
+  // large enough for phone cameras to read (measured: about twice the success rate for a full card).
+  const cardEcl = text => make(text, 'M').n > 81 ? 'L' : 'M';
   const canCamera = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && globalThis.isSecureContext !== false;
 
-  return { make, svg, canvas, fromFile, camera, canCamera, fromSource };
+  return { make, svg, canvas, fromFile, camera, canCamera, cardEcl, pass, frame, FRAME_PASSES };
 })();

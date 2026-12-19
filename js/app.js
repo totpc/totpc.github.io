@@ -180,7 +180,7 @@
       const ct = await T.seal(text, pw);
       if (await T.unseal(ct, pw) !== text) throw new Error('verify');
       const fits = fitList($('fitOut'), ct.length);
-      $('ct').value = ct; $('ctQr').replaceChildren(QR.svg(ct, 'M')); $('eOut').hidden = false;
+      $('ct').value = ct; $('ctQr').replaceChildren(QR.svg(ct, QR.cardEcl(ct))); $('eOut').hidden = false;
       $('eIn').value = ''; $('ePw').value = ''; $('ePw2').value = ''; live();
       say(m, fits ? 'Done. Verified: the text decrypts correctly. Secrets and passphrase were cleared from the page.'
         : 'Encrypted, but too long for one card (' + ct.length + ' characters, about 873 max on NTAG216). The QR backup still works. To use a card, shorten the otpauth links or split accounts across two cards.', fits ? 'ok' : 'err');
@@ -190,7 +190,7 @@
   $('copyCt').addEventListener('click', e => copy($('ct').value, e.currentTarget, $('ct')));
   $('dlQr').addEventListener('click', () => {
     const ct = $('ct').value; if (!ct) return;
-    QR.canvas(ct, 'M', 8).toBlob(blob => {
+    QR.canvas(ct, QR.cardEcl(ct), 8).toBlob(blob => {
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = 'totp-card-backup.png'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -198,7 +198,7 @@
   });
   $('printQr').addEventListener('click', () => {
     const ct = $('ct').value; if (!ct) return;
-    $('sheetQr').replaceChildren(QR.svg(ct, 'M')); $('sheetTxt').textContent = ct;
+    $('sheetQr').replaceChildren(QR.svg(ct, QR.cardEcl(ct))); $('sheetTxt').textContent = ct;
     $('sheetDate').textContent = 'Written ' + new Date().toISOString().slice(0, 10);
     document.body.classList.add('printing'); window.print();
   });
@@ -238,7 +238,7 @@
     $('scan').showModal(); say($('scanMsg'), 'Starting camera…', '');
     try {
       await cam.start($('video'), text => { $('scan').close(); handleScan(text); });
-      if (cam.live) say($('scanMsg'), 'Point the camera at the QR code.', '');
+      if (cam.live) say($('scanMsg'), 'Point the camera at the QR code and let it fill most of the square.', '');
     } catch (e) {
       say($('scanMsg'), e && e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in the browser, or use an image.' : 'No camera available. Use an image instead.', 'err');
     }

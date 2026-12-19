@@ -94,4 +94,5 @@ Open [`test.html`](https://totpc.github.io/test.html) (or the local file). It ru
 
 - Your passphrase is the only protection: anyone who copies the card can try guesses offline. Use a long, random one.
 - A page you open from a website is only as trustworthy as that website at that moment. For the most safety, use a local copy you have checked.
+- The more accounts a card holds, the denser its QR. A typical card (a handful of accounts) scans in about a second; for a very full one, hold the phone so the code fills most of the viewfinder, in good light. Large card QRs use error-correction level L instead of M so their modules stay big enough for phone cameras.
 - An NTAG216 holds about 870 characters of card text, roughly 12–20 accounts in `Name: KEY` form. Use **Shorten otpauth links**, or split across two cards.

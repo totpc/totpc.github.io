@@ -130,6 +130,27 @@
   });
   await test('QR svg has quiet zone and modules', () => { const s = QR.svg(OLD); const n = QR.make(OLD).n; return eq(s.getAttribute('viewBox'), '0 0 ' + (n + 8) + ' ' + (n + 8)); });
 
+  await test('decoder never throws on noisy frames (jsQR locator bug is contained)', () => {
+    const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const g = cv.getContext('2d');
+    for (let i = 0; i < 40; i++) {
+      const d = g.createImageData(320, 240); for (let j = 0; j < d.data.length; j += 4) { const v = Math.random() < 0.5 ? 0 : 255; d.data[j] = d.data[j + 1] = d.data[j + 2] = v; d.data[j + 3] = 255; }
+      g.putImageData(d, 0, 0); for (const p of QR.FRAME_PASSES) QR.pass(cv, 320, 240, p);
+    }
+    return true;
+  });
+  await test('camera passes read a tilted, noisy, slightly blurred card photo', async () => {
+    const text = await T.seal('Google: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP\nGitHub: GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\nBank: MFRGGZDFMZTWQ2LKMFRGGZDFMZTWQ2LK', PW);
+    const W = 1280, H = 720, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.fillStyle = '#8a857e'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, H / 2); g.rotate(0.2); g.transform(1, 0.08, 0.04, 1, 0, 0); g.filter = 'blur(1px)';
+    g.drawImage(QR.canvas(text, QR.cardEcl(text), 6), -200, -200, 400, 400); g.restore();
+    const d = g.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() * 2 - 1) * 14; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0);
+    for (let n = 0; n < 8; n++) if (QR.pass(cv, W, H, QR.FRAME_PASSES[n % QR.FRAME_PASSES.length]) === text) return true;
+    return 'not decoded in 8 frames';
+  });
+  await test('card QR uses M when small, L when large', async () =>
+    eq(QR.cardEcl(await T.seal('a'.repeat(100), PW)) + QR.cardEcl(big), 'ML'));
+
   // NFC sizing
   await test('NDEF sizing: 873 chars fit NTAG216, 874 do not', () => eq([T.ndefBytes(873) <= 888, T.ndefBytes(874) <= 888].join(), 'true,false'));
 
